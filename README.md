@@ -30,6 +30,8 @@ More at [Learn](https://spicyshark.co/learn/), [Research](https://spicyshark.co/
 | [Litestream](https://github.com/benbjohnson/litestream/pull/1576) | WebDAV replicas dated each backup file by its upload time, not its header timestamp, so timestamp-based restore could pick the wrong file | Three existing timestamp tests against a WebDAV server fail without the fix (one off by almost an hour) and pass with it | 2026-10-27 |
 | [Text Embeddings Inference](https://github.com/huggingface/text-embeddings-inference/pull/952) | Concurrent `/health` checks during a long forward pass filled the backend queue, so the next embed call panicked and the server process exited | Load test with forward passes slowed on purpose: without the fix the server was gone by 11 s; with it the server ran the whole 75 s and nothing panicked | 2026-11-03 |
 | [urllib3](https://github.com/urllib3/urllib3/pull/5316) | `HTTPResponse.read(amt)` skipped the last decoder flush at the end of the body and dropped the tail of raw deflate responses | A raw deflate body that decodes to 6000 bytes, read 64 bytes at a time, came back as 5952 bytes; new tests for raw deflate, `deflate, gzip` and truncated zstd bodies fail without the fix and pass with it | 2026-11-11 |
+| [Flannel](https://github.com/flannel-io/flannel/pull/2610) | On a dual-stack node, a change to only the IPv4 or only the IPv6 public address sent no lease event, so the other nodes kept routing to the old address | 4 of the 11 rows in a new table test failed on main in each of 3 runs; all 11 pass with the fix | 2026-11-19 |
+| [minio-go](https://github.com/minio/minio-go/pull/2334) | `PutObject` given a stream longer than its declared size failed with no error code, sent the last part 10 times, or stored the extra bytes, depending on the upload path | A 12 MiB stream with one extra byte, uploaded on 3 threads, completed as a 12582913-byte object; with the fix every streaming path aborts the upload and completes nothing | 2026-11-23 |
 
 Each fix in full: the failure, the fix, the result and why it matters.
 
@@ -107,6 +109,28 @@ Each fix in full: the failure, the fix, the result and why it matters.
 - Result: three of the new tests, small reads of a raw deflate body, of a `deflate, gzip` body and of a truncated zstd body, fail without the fix and pass with it. A companion fix, [#5315](https://github.com/urllib3/urllib3/pull/5315), covers gzip bodies of more than one member when a read ends exactly at a member boundary: with two 100-byte members, `while resp.read(100)` returned the second member over and over and never reached the end.
 - Why it matters: urllib3 is the HTTP client under `requests`. One bug returned a shorter body with no error, for raw deflate bodies read in chunks; the other could make a read loop run forever when a chunk ended on a gzip member boundary.
 - [PR #5316](https://github.com/urllib3/urllib3/pull/5316), merged 2026-11-11 · [post](https://spicyshark.co/2026/11/16/urllib3-deflate-flush-bounded-read.html)
+
+</details>
+
+<details>
+<summary><b>Flannel</b>: dual-stack nodes did not announce a change in one address family</summary>
+
+- Failure: with the kube subnet manager, each node watches the other Nodes and `handleUpdateLeaseEvent` decides whether an update becomes a lease event. It cleared its "changed" flag whenever one family's annotations were unchanged. On a dual-stack node one family always was, so a change to only `public-ip` or only `public-ipv6` sent no event, and the five-minute resync does not repair it.
+- Fix: the flag now starts false, and each enabled family sets it when the backend type or its own annotations differ. Single-stack nodes behave as before.
+- Result: a new table test has 11 rows (five dual-stack, three IPv4-only, three IPv6-only). On main the four dual-stack rows that change one family failed in each of 3 runs; with the fix all 11 pass.
+- Why it matters: Flannel carries pod traffic between nodes. When a peer misses the lease event, its routes, ARP and FDB entries for that node keep the old public address until both families change again or its own flanneld restarts.
+- [PR #2610](https://github.com/flannel-io/flannel/pull/2610), merged 2026-11-19 · [post](https://spicyshark.co/2026/12/02/flannel-dual-stack-lease-update-one-family.html)
+
+</details>
+
+<details>
+<summary><b>minio-go</b>: a stream longer than its declared size now fails the same way on every path</summary>
+
+- Failure: `PutObject` with a declared size and a reader holding more bytes than that gave a different result on each streaming path: a single PUT failed with net/http's `ContentLength=4194304 with Body length 4194305` and no error code, the serial multipart path sent the last part 10 times, and the parallel path stored the extra bytes when they fit in the last part.
+- Fix: both multipart paths read no more than what is left of the declared size and check for a byte after the end before the last part is sent; the upload is aborted and nothing is completed. A single PUT from a reader that cannot seek is wrapped so the server never receives a complete body, and the call returns minio-go's own error instead of net/http's.
+- Result: on the parallel path a 12 MiB + 1 byte reader used to complete with `Size=12582913`; now it aborts. Per the PR, every new test row fails on master except the plain read-error row in each multipart test, and all pass with the fix.
+- Why it matters: minio-go is the Go client for MinIO and other S3-compatible storage. A caller whose reader is longer than the size it passes could end up with a stored object of the wrong size, or with an error that has no code to match on.
+- [PR #2334](https://github.com/minio/minio-go/pull/2334), merged 2026-11-23 · [post](https://spicyshark.co/2026/12/02/minio-go-putobject-reader-longer-than-size.html)
 
 </details>
 
