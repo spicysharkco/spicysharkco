@@ -31,6 +31,8 @@ More at [Learn](https://spicyshark.co/learn/), [Research](https://spicyshark.co/
 | [Text Embeddings Inference](https://github.com/huggingface/text-embeddings-inference/pull/952) | Concurrent `/health` checks during a long forward pass filled the backend queue, so the next embed call panicked and the server process exited | Load test with forward passes slowed on purpose: without the fix the server was gone by 11 s; with it the server ran the whole 75 s and nothing panicked | 2026-11-03 |
 | [urllib3](https://github.com/urllib3/urllib3/pull/5316) | `HTTPResponse.read(amt)` skipped the last decoder flush at the end of the body and dropped the tail of raw deflate responses | A raw deflate body that decodes to 6000 bytes, read 64 bytes at a time, came back as 5952 bytes; new tests for raw deflate, `deflate, gzip` and truncated zstd bodies fail without the fix and pass with it | 2026-11-11 |
 | [Flannel](https://github.com/flannel-io/flannel/pull/2610) | On a dual-stack node, a change to only the IPv4 or only the IPv6 public address sent no lease event, so the other nodes kept routing to the old address | 4 of the 11 rows in a new table test failed on main in each of 3 runs; all 11 pass with the fix | 2026-11-19 |
+| [KAI Scheduler](https://github.com/kai-scheduler/KAI-Scheduler/pull/2439) | Two pending GPU-sharing Pods whose namespace and name joined to the same string shared one scaling Pod name, so one of them got no scaling Pod and the cluster autoscaler saw only part of the demand | With `team/train-worker` (0.7 of one GPU) and `team-train/worker` (0.7 of each of two GPUs) pending, the adjuster requested 1 whole GPU before the fix and 3 after; the new test entry fails without the fix and passes with it | 2026-11-19 |
+| [MetalLB](https://github.com/metallb/metallb/pull/3161) | A `PreferDualStack` Service with one ClusterIP, served from a pool with both families, gained an address of the other family on one reconcile and lost it on the next | Over six passes fed one into the next, the status alternated between one and two load balancer IPs before the fix and kept one after; the new table row fails without the fix | 2026-11-20 |
 | [minio-go](https://github.com/minio/minio-go/pull/2334) | `PutObject` given a stream longer than its declared size failed with no error code, sent the last part 10 times, or stored the extra bytes, depending on the upload path | A 12 MiB stream with one extra byte, uploaded on 3 threads, completed as a 12582913-byte object; with the fix every streaming path aborts the upload and completes nothing | 2026-11-23 |
 
 Each fix in full: the failure, the fix, the result and why it matters.
@@ -120,6 +122,28 @@ Each fix in full: the failure, the fix, the result and why it matters.
 - Result: a new table test has 11 rows (five dual-stack, three IPv4-only, three IPv6-only). On main the four dual-stack rows that change one family failed in each of 3 runs; with the fix all 11 pass.
 - Why it matters: Flannel carries pod traffic between nodes. When a peer misses the lease event, its routes, ARP and FDB entries for that node keep the old public address until both families change again or its own flanneld restarts.
 - [PR #2610](https://github.com/flannel-io/flannel/pull/2610), merged 2026-11-19 · [post](https://spicyshark.co/2026/12/02/flannel-dual-stack-lease-update-one-family.html)
+
+</details>
+
+<details>
+<summary><b>KAI Scheduler</b>: two GPU-sharing Pods no longer share one scaling Pod name</summary>
+
+- Failure: the node scale adjuster named each scaling Pod `<namespace>-<pod>` and checked only that name before making one. `team/train-worker` and `team-train/worker` both became `team-train-worker`, so whichever Pod the adjuster reached second was skipped and got no scaling Pod.
+- Fix: new scaling Pods are named `scaling.<namespace>.<pod>`, and a namespace cannot contain a dot. The lookup also tries the old name and accepts a Pod only when its source labels match, so scaling Pods made before an upgrade still count. A lookup error is now logged and skips that Pod for the pass; before, it counted as no scaling Pod.
+- Result: with those two Pods pending, the adjuster requested one whole GPU before the fix and three after (`scaling.team.train-worker` with 1, `scaling.team-train.worker` with 2). The new test entry fails on the parent commit and passes with the fix. Not run with a real autoscaler.
+- Why it matters: KAI Scheduler is a Kubernetes scheduler for GPU workloads. With GPU sharing, a Pod's request sits in an annotation the cluster autoscaler cannot see, and scaling Pods are how the adjuster makes it visible. A skipped Pod would wait until the other scaling Pod was removed and a 60-second cooldown passed.
+- [PR #2439](https://github.com/kai-scheduler/KAI-Scheduler/pull/2439), merged 2026-11-19 · [post](https://spicyshark.co/2026/12/10/kai-scheduler-scaling-pod-name-collision.html)
+
+</details>
+
+<details>
+<summary><b>MetalLB</b>: <code>PreferDualStack</code> Services with one ClusterIP no longer flap between one and two addresses</summary>
+
+- Failure: for a `PreferDualStack` Service with one ClusterIP and a pool with a free address of each family, one reconcile added a load balancer IP of the other family, and the next cleared the assignment as a family mismatch and allocated one address again. Two checks added in different releases disagreed about what such a Service should have.
+- Fix: the other family is added only when the Service has more than one ClusterIP. That matches the allocator, which already gives a single ClusterIP one address of its own family.
+- Result: a probe that feeds each result into the next pass alternated between `1.2.3.0` and `1.2.3.0, 1000::` for six passes before the fix, with an event on every pass; with the fix it stayed at `1.2.3.0` with one event. A new table row fails without the fix; a second row keeps the extra address for dual-stack ClusterIPs. Not run in a cluster.
+- Why it matters: MetalLB gives bare-metal Kubernetes clusters `LoadBalancer` Services. Each status change is written back and should queue the Service again, and the speaker announces the addresses in the status. So the IPv6 address would be announced and withdrawn in turn, and between passes it goes back to the pool, where another Service could take it.
+- [PR #3161](https://github.com/metallb/metallb/pull/3161), merged 2026-11-20 · [post](https://spicyshark.co/2026/12/10/metallb-prefer-dual-stack-single-clusterip.html)
 
 </details>
 
