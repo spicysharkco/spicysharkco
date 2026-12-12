@@ -34,6 +34,7 @@ More at [Learn](https://spicyshark.co/learn/), [Research](https://spicyshark.co/
 | [KAI Scheduler](https://github.com/kai-scheduler/KAI-Scheduler/pull/2439) | Two pending GPU-sharing Pods whose namespace and name joined to the same string shared one scaling Pod name, so one of them got no scaling Pod and the cluster autoscaler saw only part of the demand | With `team/train-worker` (0.7 of one GPU) and `team-train/worker` (0.7 of each of two GPUs) pending, the adjuster requested 1 whole GPU before the fix and 3 after; the new test entry fails without the fix and passes with it | 2026-11-19 |
 | [MetalLB](https://github.com/metallb/metallb/pull/3161) | A `PreferDualStack` Service with one ClusterIP, served from a pool with both families, gained an address of the other family on one reconcile and lost it on the next | Over six passes fed one into the next, the status alternated between one and two load balancer IPs before the fix and kept one after; the new table row fails without the fix | 2026-11-20 |
 | [minio-go](https://github.com/minio/minio-go/pull/2334) | `PutObject` given a stream longer than its declared size failed with no error code, sent the last part 10 times, or stored the extra bytes, depending on the upload path | A 12 MiB stream with one extra byte, uploaded on 3 threads, completed as a 12582913-byte object; with the fix every streaming path aborts the upload and completes nothing | 2026-11-23 |
+| [SOPS](https://github.com/getsops/sops/pull/2344) | A YAML comment shifted list indices, so reading, replacing or removing the second item could target the first | On an encrypted two-item list, removing index `[1]` used to leave `second`. It now leaves `first` and preserves the comment | 2026-12-11 |
 
 Each fix in full: the failure, the fix, the result and why it matters.
 
@@ -155,6 +156,16 @@ Each fix in full: the failure, the fix, the result and why it matters.
 - Result: on the parallel path a 12 MiB + 1 byte reader used to complete with `Size=12582913`; now it aborts. Per the PR, every new test row fails on master except the plain read-error row in each multipart test, and all pass with the fix.
 - Why it matters: minio-go is the Go client for MinIO and other S3-compatible storage. A caller whose reader is longer than the size it passes could end up with a stored object of the wrong size, or with an error that has no code to match on.
 - [PR #2334](https://github.com/minio/minio-go/pull/2334), merged 2026-11-23 · [post](https://spicyshark.co/2026/12/02/minio-go-putobject-reader-longer-than-size.html)
+
+</details>
+
+<details>
+<summary><b>SOPS</b> keeps YAML list indices stable when comments are present</summary>
+
+- SOPS stores comments alongside list items. With a comment before `first` and `second`, the path `["items"][1]` pointed to `first`. A write followed by a read at the same path could hide the mistake.
+- Extraction, `set` and `unset` now skip comments when mapping a list index to its storage position.
+- I ran all three commands on fresh copies of the same encrypted file. Index `[1]` now reads, replaces or removes `second`, and the comment survives both edits. The regression test also covers nested lists and bounds checks. It failed with the old implementation and passed on the merge commit.
+- [PR #2344](https://github.com/getsops/sops/pull/2344), merged 2026-12-11 · [post](https://spicyshark.co/2026/12/12/sops-yaml-list-indices-and-comments.html)
 
 </details>
 
