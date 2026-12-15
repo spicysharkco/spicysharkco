@@ -176,7 +176,7 @@ GitHub Security Advisories that list me in their credits. The Credit column give
 | Project | Advisory | CVE | Severity | Credit | Published |
 |---|---|---|---|---|---|
 | [LMCache](https://github.com/LMCache/LMCache) | [GHSA-hhqh-8jpj-27rf](https://github.com/LMCache/LMCache/security/advisories/GHSA-hhqh-8jpj-27rf): the frontend proxy forwarded unauthenticated requests to any local UNIX socket · [post](https://spicyshark.co/2026/11/24/lmcache-frontend-proxy-could-reach-any-local-unix-socket-fixed-in-0-5-8.html) |  | Critical 9.8 | Finder | 2026-11-23 |
-| [urllib3](https://github.com/urllib3/urllib3) | [GHSA-8qhf-47q9-4g2j](https://github.com/urllib3/urllib3/security/advisories/GHSA-8qhf-47q9-4g2j): streaming reads of a gzip body with more than one member could repeat data and exhaust client memory; my [#5315](https://github.com/urllib3/urllib3/pull/5315) is the fix, released in 2.8.1 | CVE-2026-141413 | High 8.2 | Remediation developer | 2026-12-15 |
+| [urllib3](https://github.com/urllib3/urllib3) | [GHSA-8qhf-47q9-4g2j](https://github.com/urllib3/urllib3/security/advisories/GHSA-8qhf-47q9-4g2j): streaming reads of a gzip body with more than one member could repeat data and exhaust client memory; my [#5315](https://github.com/urllib3/urllib3/pull/5315) is the fix, released in 2.8.1 · [post](https://spicyshark.co/2026/12/15/urllib3-gzip-multi-member-read-repeats-data.html) | CVE-2026-141413 | High 8.2 | Remediation developer | 2026-12-15 |
 
 ## My own projects
 
