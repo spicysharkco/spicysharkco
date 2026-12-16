@@ -12,6 +12,7 @@ We build and operate AI systems from bare metal to applications. We run GPU clus
 
 ## Security contributions
 
+- **[SGLang](https://github.com/sgl-project/sglang/security/advisories/GHSA-f4vj-wx52-xw47) · Critical, CVSS 9.8.** We were one of several independent reporters of an unsafe `torch.load` fallback that let a crafted checkpoint run code (CVE-2026-15976). The fix shipped in 0.5.23, and the advisory credits us as a **reporter**.
 - **[LMCache](https://github.com/LMCache/LMCache/security/advisories/GHSA-hhqh-8jpj-27rf) · Critical, CVSS 9.8.** We independently reported the same issue as another researcher and received **finder** credit. The fix shipped in 0.5.8.
 - **[urllib3](https://github.com/urllib3/urllib3/security/advisories/GHSA-8qhf-47q9-4g2j) · High, CVSS 8.2.** We contributed the [fix for CVE-2026-141413](https://github.com/urllib3/urllib3/pull/5315), released in 2.8.1. The advisory credits us as the **remediation developer**.
 
