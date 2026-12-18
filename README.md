@@ -2,7 +2,7 @@
 
 We build and operate AI systems from bare metal to applications. We run GPU clusters and Kubernetes, automate releases and build data pipelines, search engines and web applications.
 
-[300+ merged pull requests across 100+ upstream repositories](https://spicyshark.co/open-source/) · [Research](https://spicyshark.co/research/) · [Consulting](https://spicyshark.co/upstream-fixes/) · [Contact](mailto:hello@spicyshark.co)
+[300+ merged pull requests across 100+ upstream repositories](https://spicyshark.co/open-source/) · [Research](#research) · [Consulting](https://spicyshark.co/upstream-fixes/) · [Contact](mailto:hello@spicyshark.co)
 
 ## Engineering results
 
@@ -17,6 +17,22 @@ We build and operate AI systems from bare metal to applications. We run GPU clus
 - **[urllib3](https://github.com/urllib3/urllib3/security/advisories/GHSA-8qhf-47q9-4g2j) · High, CVSS 8.2.** We contributed the [fix for CVE-2026-141413](https://github.com/urllib3/urllib3/pull/5315), released in 2.8.1. The advisory credits us as the **remediation developer**.
 
 Our [public disclosure log](https://spicyshark.co/security/) also covers reports involving Kubeflow Hub, Infinity and MLServer.
+
+## Research
+
+### [Collisions in Ordered-Factorization Profiles](https://github.com/spicysharkco/ordered-factorization-profiles) · Number theory preprint
+
+Two lists of prime exponents share no value, yet they give **the same 76-digit count** of ordered factorizations into five factors. The sixth count tells them apart.
+
+[![Each bar represents one exponent. Both lists have 17 entries and sum to 790, the first weight at which five counts can coincide for different patterns of equal length and weight.](./depth-five.svg)](https://github.com/spicysharkco/ordered-factorization-profiles#the-790-example)
+
+Each bar is one exponent. Both lists sum to **790**, the smallest total at which different lists of the same length and weight can match all five counts. The [Python verifier](https://github.com/spicysharkco/ordered-factorization-profiles#verify-the-finite-results) checks the finite results offline.
+
+[Read the paper](https://github.com/spicysharkco/ordered-factorization-profiles/blob/main/paper.pdf) · [Check the example](https://github.com/spicysharkco/ordered-factorization-profiles#the-790-example) · [Code and certificates](https://github.com/spicysharkco/ordered-factorization-profiles/releases/tag/v1.6)
+
+### Applied research
+
+We compare [model quantization strategies](https://spicyshark.co/research/) at a fixed file size and study synthetic training data with a [20,000-image vision benchmark](https://github.com/spicysharkco/chess-sim2real-benchmark).
 
 ## Selected contributions
 
@@ -88,10 +104,6 @@ Our platform supports dozens of projects, **100+ GitOps applications** and **300
 - **Workload isolation.** We limit concurrent builds and isolate changes in Git worktrees. We traced [1.1 TB of daily SSD writes](https://spicyshark.co/2026/10/14/agents-on-shared-machines.html) to temporary test databases and moved the workload to RAM.
 - **Systems and applications.** We use Go for cloud infrastructure, Rust for [developer tools](https://github.com/spicysharkco/sharkline), Python and PostgreSQL for data pipelines, and TypeScript for web applications.
 - **Delivery and security.** Our infrastructure repository includes 300+ audit tools and 200+ runbook files. We check permissions and configuration, stage rollouts through Argo CD and test recovery from offsite backups.
-
-## Applied research
-
-We compare [model quantization strategies](https://spicyshark.co/research/) at a fixed file size and study synthetic training data with a [20,000-image vision benchmark](https://github.com/spicysharkco/chess-sim2real-benchmark).
 
 ## Engineering practice
 
