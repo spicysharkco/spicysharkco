@@ -22,13 +22,13 @@ Our [public disclosure log](https://spicyshark.co/security/) also covers reports
 
 ### [Collisions in Ordered-Factorization Profiles](https://github.com/spicysharkco/ordered-factorization-profiles) · Number theory preprint
 
-Two lists of prime exponents share no value, yet they give **the same 76-digit count** of ordered factorizations into five factors. The sixth count tells them apart.
+**Can you recover a number’s prime exponents by counting the ways to factor it?** The full sequence of counts determines the exponents. We study how much information survives when you keep only the first few counts.
 
 [![Each bar represents one exponent. Both lists have 17 entries and sum to 790, the first weight at which five counts can coincide for different patterns of equal length and weight.](./depth-five.svg)](https://github.com/spicysharkco/ordered-factorization-profiles#the-790-example)
 
-Each bar is one exponent. Both lists sum to **790**, the smallest total at which different lists of the same length and weight can match all five counts. The [Python verifier](https://github.com/spicysharkco/ordered-factorization-profiles#verify-the-finite-results) checks the finite results offline.
+Each bar is one exponent. The two patterns share no exponent, yet their first five counts agree, including a **76-digit** fifth count. Both patterns sum to **790**. Our [Python verifier](https://github.com/spicysharkco/ordered-factorization-profiles#verify-the-finite-results) checks that this is the smallest possible total for such a match between distinct patterns of equal length and weight.
 
-[Read the paper](https://github.com/spicysharkco/ordered-factorization-profiles/blob/main/paper.pdf) · [Check the example](https://github.com/spicysharkco/ordered-factorization-profiles#the-790-example) · [Code and certificates](https://github.com/spicysharkco/ordered-factorization-profiles/releases/tag/v1.6)
+[Abstract and background](https://github.com/spicysharkco/ordered-factorization-profiles#abstract) · [Read the paper](https://github.com/spicysharkco/ordered-factorization-profiles/blob/main/paper.pdf) · [Check the example](https://github.com/spicysharkco/ordered-factorization-profiles#the-790-example) · [Code and certificates](https://github.com/spicysharkco/ordered-factorization-profiles/releases/tag/v1.6)
 
 ### Applied research
 
